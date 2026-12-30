@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Menu, X } from 'lucide-react';
+import { Menu, Settings, X } from 'lucide-react';
 import { useProfile } from '../context/ProfileContext';
 import { NAV_ITEMS } from '../data/portfolio';
 import { getInitials } from '../types/profile';
 
-export function Navbar() {
+interface NavbarProps {
+  onOpenAdmin?: () => void;
+}
+
+export function Navbar({ onOpenAdmin }: NavbarProps) {
   const { profile } = useProfile();
   const [scrolled, setScrolled] = useState(false);
   const [activeId, setActiveId] = useState<string>('home');
@@ -126,6 +130,19 @@ export function Navbar() {
           >
             Let&apos;s Connect
           </a>
+
+          {onOpenAdmin && (
+            <button
+              type="button"
+              onClick={onOpenAdmin}
+              aria-label="Open Admin Panel"
+              title="Open Profile Admin Panel"
+              className="ml-2 inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#D8E5F2] bg-white/90 px-3 text-xs font-semibold text-[#142B49] transition-colors hover:border-[#4779A8] hover:bg-[#EEF3F9]"
+            >
+              <Settings className="h-3.5 w-3.5 text-[#4779A8]" />
+              <span>Admin</span>
+            </button>
+          )}
         </div>
 
         {/* Mobile Toggle */}
@@ -181,6 +198,19 @@ export function Navbar() {
               >
                 Let&apos;s Connect
               </a>
+              {onOpenAdmin && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileOpen(false);
+                    onOpenAdmin();
+                  }}
+                  className="mt-2 inline-flex items-center justify-center gap-2 rounded-lg border border-[#D8E5F2] bg-[#F7F9FC] px-5 py-3 text-sm font-medium text-[#142B49] transition-colors hover:bg-[#EEF3F9]"
+                >
+                  <Settings className="h-4 w-4 text-[#4779A8]" />
+                  <span>Admin Panel</span>
+                </button>
+              )}
             </div>
           </motion.div>
         )}

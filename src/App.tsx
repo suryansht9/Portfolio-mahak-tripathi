@@ -117,7 +117,7 @@ function PortfolioShell() {
   return (
     <div className="min-h-screen bg-[#F7F9FC] text-[#202A35]">
       <ScrollProgress />
-      <Navbar />
+      <Navbar onOpenAdmin={openAdmin} />
       <main>
         <Hero />
         <About />
