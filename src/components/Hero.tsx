@@ -1,16 +1,33 @@
 import { lazy, Suspense } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowDownRight, ArrowRight } from 'lucide-react';
-import { SITE_INFO } from '../data/portfolio';
+import { useProfile } from '../context/ProfileContext';
+import type { ProfileData } from '../types/profile';
 
 const HeroScene3D = lazy(() =>
   import('./HeroScene3D').then((module) => ({ default: module.HeroScene3D }))
 );
 
-export function Hero() {
+interface HeroProps {
+  profileOverride?: ProfileData;
+  previewMode?: boolean;
+}
+
+export function Hero({ profileOverride, previewMode = false }: HeroProps) {
+  const { profile: ctxProfile } = useProfile();
+  const profile = profileOverride ?? ctxProfile;
   const prefersReducedMotion = useReducedMotion() ?? false;
 
+  const activePhotoUrl =
+    profile.hero.showHeroPhoto
+      ? profile.hero.heroPhotoUrl || profile.profilePhotoUrl
+      : '';
+  const activePhotoPosition = profile.hero.heroPhotoUrl
+    ? profile.hero.heroPhotoPosition
+    : profile.profilePhotoPosition;
+
   const scrollToSection = (id: string) => {
+    if (previewMode) return;
     const el = document.getElementById(id);
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -20,7 +37,9 @@ export function Hero() {
   return (
     <section
       id="home"
-      className="relative flex min-h-screen items-center overflow-hidden bg-[#F7F9FC] pt-24 pb-16 lg:pt-20 lg:pb-20"
+      className={`relative flex items-center overflow-hidden bg-[#F7F9FC] ${
+        previewMode ? 'min-h-[620px] py-16' : 'min-h-screen pt-24 pb-16 lg:pt-20 lg:pb-20'
+      }`}
     >
       {/* Subtle architectural grid & soft ambient glow */}
       <div className="bg-editorial-grid pointer-events-none absolute inset-0 opacity-70" aria-hidden="true" />
@@ -41,7 +60,7 @@ export function Hero() {
           >
             <span className="h-2 w-2 rounded-full bg-[#4779A8]" aria-hidden="true" />
             <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#142B49]">
-              {SITE_INFO.roleLabel}
+              {profile.hero.tagline}
             </span>
           </motion.div>
 
@@ -51,8 +70,7 @@ export function Hero() {
             transition={{ duration: 0.65, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
             className="font-heading text-[2.35rem] font-bold leading-[1.1] tracking-[-0.03em] text-[#142B49] sm:text-5xl lg:text-[3.55rem]"
           >
-            Building Better Workplaces Through{' '}
-            <span className="text-[#4779A8]">People, Processes</span> &amp; Purpose.
+            {profile.hero.headline}
           </motion.h1>
 
           <motion.p
@@ -61,7 +79,7 @@ export function Hero() {
             transition={{ duration: 0.65, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
             className="mt-6 max-w-xl text-base leading-[1.75] text-[#697586] sm:text-[1.0625rem]"
           >
-            {SITE_INFO.heroDescription}
+            {profile.hero.introParagraph || profile.professionalIntroduction}
           </motion.p>
 
           <motion.div
@@ -75,7 +93,7 @@ export function Hero() {
               onClick={() => scrollToSection('experience')}
               className="group inline-flex items-center justify-center gap-2.5 rounded-lg bg-[#142B49] px-6 py-3.5 text-sm font-medium text-white shadow-md shadow-[#142B49]/15 transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#203F63] hover:shadow-lg hover:shadow-[#142B49]/20 focus:outline-none focus:ring-2 focus:ring-[#4779A8] focus:ring-offset-2"
             >
-              <span>Explore My Experience</span>
+              <span>{profile.hero.primaryButtonText}</span>
               <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
             </button>
 
@@ -84,12 +102,12 @@ export function Hero() {
               onClick={() => scrollToSection('contact')}
               className="group inline-flex items-center justify-center gap-2 rounded-lg border border-[#CBD7E6] bg-white px-6 py-3.5 text-sm font-medium text-[#142B49] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#4779A8] hover:bg-[#EEF3F9]/60 focus:outline-none focus:ring-2 focus:ring-[#4779A8] focus:ring-offset-2"
             >
-              <span>Let&apos;s Connect</span>
+              <span>{profile.hero.secondaryButtonText}</span>
               <ArrowDownRight className="h-4 w-4 text-[#4779A8] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:translate-y-0.5" />
             </button>
           </motion.div>
 
-          {SITE_INFO.showOpenToOpportunities && (
+          {profile.availableForOpportunities && profile.availabilityText && (
             <motion.p
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -97,7 +115,7 @@ export function Hero() {
               className="mt-6 inline-flex items-center gap-2 text-sm text-[#697586]"
             >
               <span className="h-2 w-2 rounded-full bg-[#4779A8]" aria-hidden="true" />
-              Open to Exploring HR Opportunities
+              {profile.availabilityText}
             </motion.p>
           )}
 
@@ -110,59 +128,79 @@ export function Hero() {
           >
             <div>
               <p className="font-heading text-xs font-semibold uppercase tracking-[0.14em] text-[#4779A8]">
-                Operations
+                Role
               </p>
               <p className="mt-1 text-xs leading-snug text-[#697586] sm:text-sm">
-                Onboarding &amp; Payroll
+                {profile.designation}
               </p>
             </div>
             <div>
               <p className="font-heading text-xs font-semibold uppercase tracking-[0.14em] text-[#4779A8]">
-                Acquisition
+                Organization
               </p>
               <p className="mt-1 text-xs leading-snug text-[#697586] sm:text-sm">
-                End-to-End Hiring
+                {profile.currentCompany}
               </p>
             </div>
             <div>
               <p className="font-heading text-xs font-semibold uppercase tracking-[0.14em] text-[#4779A8]">
-                Lifecycle
+                Location
               </p>
               <p className="mt-1 text-xs leading-snug text-[#697586] sm:text-sm">
-                People &amp; Relations
+                {profile.currentLocation}
               </p>
             </div>
           </motion.div>
         </div>
 
-        {/* Right 3D Abstract Network Visual */}
+        {/* Right 3D Network Visual + Optional Authentic Portrait */}
         <motion.div
           initial={{ opacity: 0, scale: 0.96 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.9, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
-          className="relative mx-auto h-[320px] w-full max-w-[520px] sm:h-[400px] lg:col-span-5 lg:h-[500px] lg:max-w-none"
+          className="relative mx-auto flex h-[340px] w-full max-w-[520px] items-center justify-center sm:h-[420px] lg:col-span-5 lg:h-[500px] lg:max-w-none"
         >
-          {/* Subtle glass backing halo */}
+          {/* Ambient 3D Network Backdrop */}
           <div
-            className="pointer-events-none absolute inset-6 rounded-full border border-[#D8E5F2]/70 bg-white/35 backdrop-blur-[2px]"
-            aria-hidden="true"
-          />
-          <Suspense
-            fallback={
-              <div className="flex h-full w-full items-center justify-center">
-                <div className="h-44 w-44 rounded-full border border-[#D8E5F2] bg-white/50" />
-              </div>
-            }
+            className={`pointer-events-none absolute inset-0 ${activePhotoUrl ? 'opacity-45' : 'opacity-100'}`}
           >
-            <HeroScene3D reducedMotion={prefersReducedMotion} />
-          </Suspense>
+            <div
+              className="absolute inset-6 rounded-full border border-[#D8E5F2]/70 bg-white/35 backdrop-blur-[2px]"
+              aria-hidden="true"
+            />
+            {!previewMode && (
+              <Suspense
+                fallback={
+                  <div className="flex h-full w-full items-center justify-center">
+                    <div className="h-44 w-44 rounded-full border border-[#D8E5F2] bg-white/50" />
+                  </div>
+                }
+              >
+                <HeroScene3D reducedMotion={prefersReducedMotion} />
+              </Suspense>
+            )}
+          </div>
+
+          {/* Dynamic Uploaded Profile/Hero Photograph */}
+          {activePhotoUrl && (
+            <div className="relative z-10 aspect-[4/5] w-[240px] overflow-hidden rounded-3xl border-4 border-white bg-white shadow-2xl shadow-[#142B49]/15 sm:w-[290px] lg:w-[310px]">
+              <img
+                src={activePhotoUrl}
+                alt={profile.fullName}
+                className="h-full w-full object-cover"
+                style={{
+                  objectPosition: `${activePhotoPosition.x}% ${activePhotoPosition.y}%`,
+                }}
+              />
+            </div>
+          )}
 
           {/* Subtle minimal floating caption chips */}
-          <div className="pointer-events-none hidden sm:flex absolute left-2 top-12 items-center gap-2 rounded-full border border-[#E3E9F2] bg-white/90 px-3.5 py-1.5 shadow-sm backdrop-blur-sm">
+          <div className="pointer-events-none hidden sm:flex absolute left-2 top-12 z-20 items-center gap-2 rounded-full border border-[#E3E9F2] bg-white/90 px-3.5 py-1.5 shadow-sm backdrop-blur-sm">
             <span className="h-1.5 w-1.5 rounded-full bg-[#142B49]" />
             <span className="text-[11px] font-medium text-[#202A35]">Employee Lifecycle</span>
           </div>
-          <div className="pointer-events-none hidden sm:flex absolute bottom-12 right-2 items-center gap-2 rounded-full border border-[#E3E9F2] bg-white/90 px-3.5 py-1.5 shadow-sm backdrop-blur-sm">
+          <div className="pointer-events-none hidden sm:flex absolute bottom-12 right-2 z-20 items-center gap-2 rounded-full border border-[#E3E9F2] bg-white/90 px-3.5 py-1.5 shadow-sm backdrop-blur-sm">
             <span className="h-1.5 w-1.5 rounded-full bg-[#4779A8]" />
             <span className="text-[11px] font-medium text-[#202A35]">Structured HR Processes</span>
           </div>

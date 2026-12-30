@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Menu, X } from 'lucide-react';
-import { NAV_ITEMS, SITE_INFO } from '../data/portfolio';
+import { useProfile } from '../context/ProfileContext';
+import { NAV_ITEMS } from '../data/portfolio';
+import { getInitials } from '../types/profile';
 
 export function Navbar() {
+  const { profile } = useProfile();
   const [scrolled, setScrolled] = useState(false);
   const [activeId, setActiveId] = useState<string>('home');
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -53,6 +56,9 @@ export function Navbar() {
     }
   };
 
+  const initials = profile.initials || getInitials(profile.fullName);
+  const brandLabel = profile.brandLabel || profile.fullName.toUpperCase();
+
   return (
     <header
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
@@ -75,10 +81,10 @@ export function Navbar() {
           className="group flex items-center gap-3 focus:outline-none"
         >
           <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#142B49] font-heading text-xs font-bold tracking-wider text-white transition-transform duration-300 group-hover:scale-105">
-            MT
+            {initials}
           </span>
           <span className="font-heading text-sm font-bold tracking-[0.16em] text-[#142B49] sm:text-[0.95rem]">
-            {SITE_INFO.brand}
+            {brandLabel}
           </span>
         </a>
 
