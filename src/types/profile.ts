@@ -15,10 +15,81 @@ export interface HeroCustomization {
   introParagraph: string;
   primaryButtonText: string;
   secondaryButtonText: string;
+  resumeButtonText?: string;
   showHeroPhoto: boolean;
   heroPhotoUrl: string;
   heroPhotoPath: string;
   heroPhotoPosition: PhotoPosition;
+}
+
+export interface ExperienceEntry {
+  id: string;
+  title: string;
+  company: string;
+  location?: string;
+  duration: string;
+  current?: boolean;
+  logoUrl?: string;
+  description: string;
+  responsibilities: string[];
+  toolsLabel?: string;
+  tools?: string[];
+}
+
+export type ExpertiseIconKey =
+  | 'operations'
+  | 'lifecycle'
+  | 'talent'
+  | 'payroll'
+  | 'experience'
+  | 'technology'
+  | 'admin';
+
+export interface ExpertiseCategory {
+  id: string;
+  title: string;
+  description: string;
+  iconKey: ExpertiseIconKey;
+  items: string[];
+}
+
+export interface SkillCategory {
+  id: string;
+  title: string;
+  description?: string;
+  skills: string[];
+}
+
+export interface ContributionItem {
+  id: string;
+  title: string;
+  description: string;
+  iconKey: 'lifecycle' | 'operations' | 'compliance' | 'talent';
+}
+
+export interface EducationEntry {
+  id: string;
+  degree: string;
+  specialization?: string;
+  institution: string;
+  year: string;
+  result: string;
+  logoUrl?: string;
+}
+
+export interface ResumeInfo {
+  url: string;
+  path: string;
+  displayName: string;
+  fileName: string;
+  updatedAt: string;
+}
+
+export interface SeoSettings {
+  pageTitle: string;
+  metaDescription: string;
+  ogTitle: string;
+  ogDescription: string;
 }
 
 export interface ProfileData {
@@ -33,6 +104,7 @@ export interface ProfileData {
   email: string;
   phoneDisplay: string;
   phoneHref: string;
+  showPhonePublicly?: boolean;
   linkedinUrl: string;
   socialLinks: SocialLink[];
 
@@ -59,6 +131,16 @@ export interface ProfileData {
   // 5. Footer metadata derived cleanly from profile
   footerRole: string;
   footerTagline: string;
+
+  // 6. Extended structured portfolio sections (stored inside existing site_profile.data JSONB)
+  experiences?: ExperienceEntry[];
+  expertiseCategories?: ExpertiseCategory[];
+  skillCategories?: SkillCategory[];
+  contributions?: ContributionItem[];
+  education?: EducationEntry[];
+  resume?: ResumeInfo;
+  seo?: SeoSettings;
+  lastPublishedAt?: string;
 }
 
 export interface StoredProfileRecord {
@@ -85,6 +167,6 @@ export function sanitizePhoneHref(phone: string): string {
 export function safeUrl(url: string): string {
   const trimmed = url.trim();
   if (!trimmed) return '#';
-  if (/^(https?:\/\/|mailto:|tel:)/i.test(trimmed)) return trimmed;
+  if (/^(https?:\/\/|mailto:|tel:|data:application\/pdf)/i.test(trimmed)) return trimmed;
   return `https://${trimmed}`;
 }

@@ -1,9 +1,22 @@
 import { motion } from 'framer-motion';
 import { Award, GraduationCap } from 'lucide-react';
-import { EDUCATION } from '../data/portfolio';
+import { useProfile } from '../context/ProfileContext';
+import { SEED_PROFILE } from '../lib/seedProfile';
+import type { ProfileData } from '../types/profile';
 import { SectionHeader } from './SectionHeader';
 
-export function Education() {
+interface EducationProps {
+  profileOverride?: ProfileData;
+}
+
+export function Education({ profileOverride }: EducationProps) {
+  const { profile: ctxProfile } = useProfile();
+  const profile = profileOverride ?? ctxProfile;
+  const education =
+    profile.education && profile.education.length > 0
+      ? profile.education
+      : SEED_PROFILE.education ?? [];
+
   return (
     <section id="education" className="relative bg-white py-24 sm:py-28 lg:py-32">
       <div className="mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
@@ -19,15 +32,15 @@ export function Education() {
             aria-hidden="true"
           />
 
-          {EDUCATION.map((edu, idx) => (
+          {education.map((edu, idx) => (
             <motion.article
               key={edu.id}
-              initial={{ opacity: 0, y: 22 }}
+              initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.25 }}
+              viewport={{ once: true, amount: 0.2 }}
               transition={{
-                duration: 0.58,
-                delay: idx * 0.1,
+                duration: 0.52,
+                delay: idx * 0.08,
                 ease: [0.22, 1, 0.36, 1],
               }}
               className="corporate-card relative overflow-hidden rounded-2xl p-7 sm:p-9 hover:-translate-y-1"
@@ -41,8 +54,16 @@ export function Education() {
               />
 
               <div className="flex items-start justify-between gap-4">
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#EEF3F9] text-[#142B49]">
-                  <GraduationCap className="h-6 w-6" />
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#D8E5F2] bg-[#EEF3F9] text-[#142B49]">
+                  {edu.logoUrl ? (
+                    <img
+                      src={edu.logoUrl}
+                      alt={`${edu.institution} logo`}
+                      className="h-full w-full object-contain p-1.5"
+                    />
+                  ) : (
+                    <GraduationCap className="h-6 w-6" />
+                  )}
                 </div>
                 <span className="rounded-full border border-[#D8E5F2] bg-[#F7F9FC] px-4 py-1 text-xs font-semibold text-[#142B49]">
                   {edu.year}

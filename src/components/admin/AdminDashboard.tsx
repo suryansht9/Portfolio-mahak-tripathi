@@ -1,20 +1,28 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  Award,
   Briefcase,
   Camera,
   CheckCircle2,
   Eye,
+  FileText,
   Globe,
+  GraduationCap,
   Image as ImageIcon,
+  Layers,
+  LayoutDashboard,
   LayoutTemplate,
   LogOut,
+  Mail,
   Plus,
   RotateCcw,
   Save,
   Send,
+  Settings2,
   Sparkles,
   Trash2,
   User,
+  Wrench,
 } from 'lucide-react';
 import { useProfile } from '../../context/ProfileContext';
 import {
@@ -24,6 +32,7 @@ import {
   saveDraftProfile,
   uploadProfilePhoto,
 } from '../../lib/profileService';
+import { SEED_PROFILE } from '../../lib/seedProfile';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 import {
   getInitials,
@@ -31,10 +40,32 @@ import {
   type ProfileData,
   sanitizePhoneHref,
 } from '../../types/profile';
+import {
+  ContributionsManager,
+  DashboardOverview,
+  EducationManager,
+  ExperienceManager,
+  ExpertiseManager,
+  ResumeManager,
+  SkillsManager,
+} from './AdminSectionEditors';
 import { PhotoEditorModal } from './PhotoEditorModal';
 import { ProfilePreviewModal } from './ProfilePreviewModal';
 
-type TabKey = 'personal' | 'professional' | 'photo' | 'hero' | 'branding';
+type TabKey =
+  | 'dashboard'
+  | 'personal'
+  | 'photo'
+  | 'hero'
+  | 'experience'
+  | 'expertise'
+  | 'skills'
+  | 'contributions'
+  | 'education'
+  | 'resume'
+  | 'contact'
+  | 'branding'
+  | 'settings';
 
 interface AdminDashboardProps {
   adminEmail: string;
@@ -45,7 +76,7 @@ interface AdminDashboardProps {
 export function AdminDashboard({ adminEmail, onExit, onSignedOut }: AdminDashboardProps) {
   const { setLiveProfile } = useProfile();
 
-  const [tab, setTab] = useState<TabKey>('personal');
+  const [tab, setTab] = useState<TabKey>('dashboard');
   const [baseline, setBaseline] = useState<ProfileData | null>(null);
   const [draft, setDraft] = useState<ProfileData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -93,7 +124,7 @@ export function AdminDashboard({ adminEmail, onExit, onSignedOut }: AdminDashboa
     setToast({ type, text });
     window.setTimeout(() => {
       setToast((prev) => (prev?.text === text ? null : prev));
-    }, 4500);
+    }, 5000);
   };
 
   const updateField = <K extends keyof ProfileData>(key: K, value: ProfileData[K]) => {
@@ -105,6 +136,23 @@ export function AdminDashboard({ adminEmail, onExit, onSignedOut }: AdminDashboa
     value: ProfileData['hero'][K]
   ) => {
     setDraft((prev) => (prev ? { ...prev, hero: { ...prev.hero, [key]: value } } : prev));
+  };
+
+  const updateSeoField = <K extends keyof NonNullable<ProfileData['seo']>>(
+    key: K,
+    value: NonNullable<ProfileData['seo']>[K]
+  ) => {
+    setDraft((prev) =>
+      prev
+        ? {
+            ...prev,
+            seo: {
+              ...(prev.seo ?? SEED_PROFILE.seo!),
+              [key]: value,
+            },
+          }
+        : prev
+    );
   };
 
   const handlePhotoApply = async (
@@ -159,6 +207,8 @@ export function AdminDashboard({ adminEmail, onExit, onSignedOut }: AdminDashboa
 
   const handleRemovePhoto = async (kind: 'profile' | 'hero') => {
     if (!draft) return;
+    if (!window.confirm('Remove this photograph from the draft?')) return;
+
     if (kind === 'profile') {
       const oldPath = draft.profilePhotoPath;
       setDraft({
@@ -204,13 +254,15 @@ export function AdminDashboard({ adminEmail, onExit, onSignedOut }: AdminDashboa
     setPublishing(true);
     try {
       const res = await publishProfile(draft);
-      setBaseline(structuredClone(draft));
-      setLiveProfile(structuredClone(draft));
+      const publishedCopy: ProfileData = { ...draft, lastPublishedAt: res.updatedAt };
+      setBaseline(structuredClone(publishedCopy));
+      setDraft(structuredClone(publishedCopy));
+      setLiveProfile(structuredClone(publishedCopy));
       setLastSaved(res.updatedAt);
       showNotice(
         'success',
         isSupabaseConfigured
-          ? 'Changes published to the live database and reflected on the portfolio.'
+          ? 'Changes published to Supabase and reflected on the live portfolio.'
           : 'Changes published in Local Preview Mode and reflected on the portfolio.'
       );
     } catch (err) {
@@ -242,17 +294,27 @@ export function AdminDashboard({ adminEmail, onExit, onSignedOut }: AdminDashboa
   }
 
   const tabs: Array<{ key: TabKey; label: string; icon: typeof User }> = [
+    { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { key: 'personal', label: 'Personal Profile', icon: User },
-    { key: 'professional', label: 'Professional Profile', icon: Briefcase },
-    { key: 'photo', label: 'Profile Photo', icon: Camera },
+    { key: 'photo', label: 'Profile Photograph', icon: Camera },
     { key: 'hero', label: 'Hero Section', icon: LayoutTemplate },
-    { key: 'branding', label: 'Footer & Branding', icon: Sparkles },
+    { key: 'experience', label: 'Experience', icon: Briefcase },
+    { key: 'expertise', label: 'Expertise', icon: Award },
+    { key: 'skills', label: 'Skills', icon: Wrench },
+    { key: 'contributions', label: 'Contributions', icon: Layers },
+    { key: 'education', label: 'Education', icon: GraduationCap },
+    { key: 'resume', label: 'Resume Management', icon: FileText },
+    { key: 'contact', label: 'Contact Information', icon: Mail },
+    { key: 'branding', label: 'SEO & Branding', icon: Sparkles },
+    { key: 'settings', label: 'Website Settings', icon: Settings2 },
   ];
 
   const inputCls =
     'w-full rounded-lg border border-[#D8E5F2] bg-[#F7F9FC] px-4 py-2.5 text-sm text-[#202A35] placeholder:text-[#8B96A5] focus:border-[#4779A8] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#4779A8]/20';
   const labelCls =
     'mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-[#203F63]';
+
+  const seo = draft.seo ?? SEED_PROFILE.seo!;
 
   return (
     <div className="min-h-screen bg-[#F7F9FC] text-[#202A35]">
@@ -264,9 +326,9 @@ export function AdminDashboard({ adminEmail, onExit, onSignedOut }: AdminDashboa
               {draft.initials || getInitials(draft.fullName)}
             </span>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <h1 className="font-heading text-sm font-bold text-[#142B49] sm:text-base">
-                  Profile Management
+                  Portfolio Admin
                 </h1>
                 <span
                   className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
@@ -334,7 +396,7 @@ export function AdminDashboard({ adminEmail, onExit, onSignedOut }: AdminDashboa
       <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-5 py-8 sm:px-8 lg:grid-cols-12">
         {/* Sidebar Navigation */}
         <aside className="lg:col-span-3">
-          <div className="corporate-card space-y-1 rounded-2xl p-3">
+          <div className="corporate-card sticky top-24 space-y-1 rounded-2xl p-3">
             {tabs.map((item) => {
               const Icon = item.icon;
               const active = tab === item.key;
@@ -343,14 +405,14 @@ export function AdminDashboard({ adminEmail, onExit, onSignedOut }: AdminDashboa
                   key={item.key}
                   type="button"
                   onClick={() => setTab(item.key)}
-                  className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-medium transition-colors ${
+                  className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-sm font-medium transition-colors ${
                     active
                       ? 'bg-[#142B49] text-white'
                       : 'text-[#4C5868] hover:bg-[#EEF3F9] hover:text-[#142B49]'
                   }`}
                 >
                   <Icon className="h-4 w-4 shrink-0" />
-                  <span>{item.label}</span>
+                  <span className="truncate">{item.label}</span>
                 </button>
               );
             })}
@@ -360,7 +422,7 @@ export function AdminDashboard({ adminEmail, onExit, onSignedOut }: AdminDashboa
             <button
               type="button"
               onClick={onExit}
-              className="flex w-full items-center gap-3 rounded-xl px-4 py-2.5 text-left text-sm font-medium text-[#4779A8] hover:bg-[#EEF3F9]"
+              className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-sm font-medium text-[#4779A8] hover:bg-[#EEF3F9]"
             >
               <Globe className="h-4 w-4 shrink-0" />
               <span>View Live Site</span>
@@ -368,7 +430,7 @@ export function AdminDashboard({ adminEmail, onExit, onSignedOut }: AdminDashboa
             <button
               type="button"
               onClick={handleSignOut}
-              className="flex w-full items-center gap-3 rounded-xl px-4 py-2.5 text-left text-sm font-medium text-[#697586] hover:bg-red-50 hover:text-red-600"
+              className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-sm font-medium text-[#697586] hover:bg-red-50 hover:text-red-600"
             >
               <LogOut className="h-4 w-4 shrink-0" />
               <span>Sign Out</span>
@@ -392,193 +454,72 @@ export function AdminDashboard({ adminEmail, onExit, onSignedOut }: AdminDashboa
             </div>
           )}
 
-          {/* TAB: PERSONAL PROFILE */}
-          {tab === 'personal' && (
-            <section className="corporate-card rounded-2xl p-6 sm:p-8">
-              <h2 className="font-heading text-xl font-bold text-[#142B49]">
-                Personal Profile Information
-              </h2>
-              <p className="mt-1 text-sm text-[#697586]">
-                Updates reflect across the navigation bar, hero section, contact details, and page
-                metadata.
-              </p>
-
-              <div className="mt-7 grid grid-cols-1 gap-5 sm:grid-cols-2">
-                <div>
-                  <label className={labelCls}>Full Name</label>
-                  <input
-                    className={inputCls}
-                    value={draft.fullName}
-                    onChange={(e) => {
-                      const name = e.target.value;
-                      setDraft({
-                        ...draft,
-                        fullName: name,
-                        brandLabel: name.toUpperCase(),
-                        initials: getInitials(name),
-                      });
-                    }}
-                  />
-                </div>
-                <div>
-                  <label className={labelCls}>Navigation Brand Label</label>
-                  <input
-                    className={inputCls}
-                    value={draft.brandLabel}
-                    onChange={(e) => updateField('brandLabel', e.target.value)}
-                  />
-                </div>
-                <div>
-                  <label className={labelCls}>Professional Designation</label>
-                  <input
-                    className={inputCls}
-                    value={draft.designation}
-                    onChange={(e) => updateField('designation', e.target.value)}
-                    placeholder="e.g. HR Generalist"
-                  />
-                </div>
-                <div>
-                  <label className={labelCls}>Professional Headline</label>
-                  <input
-                    className={inputCls}
-                    value={draft.professionalHeadline}
-                    onChange={(e) => updateField('professionalHeadline', e.target.value)}
-                    placeholder="e.g. HR Generalist | HR Operations & Talent Acquisition"
-                  />
-                </div>
-                <div>
-                  <label className={labelCls}>Current Company</label>
-                  <input
-                    className={inputCls}
-                    value={draft.currentCompany}
-                    onChange={(e) => updateField('currentCompany', e.target.value)}
-                  />
-                </div>
-                <div>
-                  <label className={labelCls}>Current Location</label>
-                  <input
-                    className={inputCls}
-                    value={draft.currentLocation}
-                    onChange={(e) => updateField('currentLocation', e.target.value)}
-                  />
-                </div>
-                <div>
-                  <label className={labelCls}>Email Address</label>
-                  <input
-                    type="email"
-                    className={inputCls}
-                    value={draft.email}
-                    onChange={(e) => updateField('email', e.target.value)}
-                  />
-                </div>
-                <div>
-                  <label className={labelCls}>Phone Number</label>
-                  <input
-                    className={inputCls}
-                    value={draft.phoneDisplay}
-                    onChange={(e) =>
-                      setDraft({
-                        ...draft,
-                        phoneDisplay: e.target.value,
-                        phoneHref: sanitizePhoneHref(e.target.value),
-                      })
-                    }
-                  />
-                </div>
-                <div className="sm:col-span-2">
-                  <label className={labelCls}>LinkedIn Profile URL</label>
-                  <input
-                    type="url"
-                    className={inputCls}
-                    value={draft.linkedinUrl}
-                    onChange={(e) => updateField('linkedinUrl', e.target.value)}
-                  />
-                </div>
-              </div>
-
-              {/* Other Professional Social Links */}
-              <div className="mt-8 border-t border-[#EDF1F7] pt-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="font-heading text-sm font-bold text-[#142B49]">
-                      Other Professional Social Links
-                    </h3>
-                    <p className="text-xs text-[#697586]">
-                      Add optional links such as Portfolio, Medium, X, or Naukri profile.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      updateField('socialLinks', [
-                        ...draft.socialLinks,
-                        { id: `soc-${Date.now()}`, label: '', url: '' },
-                      ])
-                    }
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#CBD7E6] bg-white px-3 py-1.5 text-xs font-semibold text-[#142B49] hover:bg-[#EEF3F9]"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    Add Link
-                  </button>
-                </div>
-
-                <div className="mt-4 space-y-3">
-                  {draft.socialLinks.map((link, idx) => (
-                    <div key={link.id} className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                      <input
-                        className={`${inputCls} sm:w-44`}
-                        placeholder="Label (e.g. Naukri)"
-                        value={link.label}
-                        onChange={(e) => {
-                          const next = [...draft.socialLinks];
-                          next[idx] = { ...next[idx], label: e.target.value };
-                          updateField('socialLinks', next);
-                        }}
-                      />
-                      <input
-                        className={`${inputCls} flex-1`}
-                        placeholder="https://..."
-                        value={link.url}
-                        onChange={(e) => {
-                          const next = [...draft.socialLinks];
-                          next[idx] = { ...next[idx], url: e.target.value };
-                          updateField('socialLinks', next);
-                        }}
-                      />
-                      <button
-                        type="button"
-                        aria-label="Remove social link"
-                        onClick={() =>
-                          updateField(
-                            'socialLinks',
-                            draft.socialLinks.filter((item) => item.id !== link.id)
-                          )
-                        }
-                        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#E3E9F2] text-[#697586] hover:bg-red-50 hover:text-red-600"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  ))}
-                  {draft.socialLinks.length === 0 && (
-                    <p className="text-xs text-[#8B96A5]">No additional social links added yet.</p>
-                  )}
-                </div>
-              </div>
-            </section>
+          {tab === 'dashboard' && (
+            <DashboardOverview
+              draft={draft}
+              lastSaved={lastSaved}
+              onNavigate={(nextTab) => setTab(nextTab as TabKey)}
+            />
           )}
 
-          {/* TAB: PROFESSIONAL PROFILE */}
-          {tab === 'professional' && (
-            <section className="corporate-card rounded-2xl p-6 sm:p-8">
-              <h2 className="font-heading text-xl font-bold text-[#142B49]">
-                Professional Profile &amp; Bio
-              </h2>
-              <p className="mt-1 text-sm text-[#697586]">
-                Manage your About Me content, career objective, focus tags, and opportunity status.
-              </p>
+          {/* TAB: PERSONAL PROFILE & BIO */}
+          {tab === 'personal' && (
+            <section className="corporate-card space-y-8 rounded-2xl p-6 sm:p-8">
+              <div>
+                <h2 className="font-heading text-xl font-bold text-[#142B49]">
+                  Personal Profile &amp; Bio
+                </h2>
+                <p className="mt-1 text-sm text-[#697586]">
+                  Updates reflect across the navigation bar, hero section, About Me narrative, and
+                  profile cards.
+                </p>
 
-              <div className="mt-7 space-y-5">
+                <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
+                  <div>
+                    <label className={labelCls}>Full Name</label>
+                    <input
+                      className={inputCls}
+                      value={draft.fullName}
+                      onChange={(e) => {
+                        const name = e.target.value;
+                        setDraft({
+                          ...draft,
+                          fullName: name,
+                          brandLabel: name.toUpperCase(),
+                          initials: getInitials(name),
+                        });
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Professional Designation</label>
+                    <input
+                      className={inputCls}
+                      value={draft.designation}
+                      onChange={(e) => updateField('designation', e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Professional Headline</label>
+                    <input
+                      className={inputCls}
+                      value={draft.professionalHeadline}
+                      onChange={(e) => updateField('professionalHeadline', e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Current Company</label>
+                    <input
+                      className={inputCls}
+                      value={draft.currentCompany}
+                      onChange={(e) => updateField('currentCompany', e.target.value)}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-5 border-t border-[#EDF1F7] pt-6">
+                <h3 className="font-heading text-base font-bold text-[#142B49]">About Section</h3>
                 <div>
                   <label className={labelCls}>Professional Summary</label>
                   <textarea
@@ -597,9 +538,11 @@ export function AdminDashboard({ adminEmail, onExit, onSignedOut }: AdminDashboa
                   />
                 </div>
                 <div>
-                  <label className={labelCls}>About Me Description (separate paragraphs with blank line)</label>
+                  <label className={labelCls}>
+                    About Me Description (separate paragraphs with a blank line)
+                  </label>
                   <textarea
-                    rows={7}
+                    rows={6}
                     className={inputCls}
                     value={draft.aboutDescription}
                     onChange={(e) => updateField('aboutDescription', e.target.value)}
@@ -608,25 +551,16 @@ export function AdminDashboard({ adminEmail, onExit, onSignedOut }: AdminDashboa
                 <div>
                   <label className={labelCls}>Career Objective</label>
                   <textarea
-                    rows={3}
+                    rows={2}
                     className={inputCls}
                     value={draft.careerObjective}
                     onChange={(e) => updateField('careerObjective', e.target.value)}
                   />
                 </div>
-                <div>
-                  <label className={labelCls}>Professional Introduction</label>
-                  <textarea
-                    rows={3}
-                    className={inputCls}
-                    value={draft.professionalIntroduction}
-                    onChange={(e) => updateField('professionalIntroduction', e.target.value)}
-                  />
-                </div>
 
                 {/* Expertise Tags */}
                 <div>
-                  <label className={labelCls}>Areas of Expertise (Highlights)</label>
+                  <label className={labelCls}>Expertise Highlight Tags</label>
                   <div className="flex flex-wrap gap-2">
                     {draft.expertiseTags.map((tag) => (
                       <span
@@ -643,7 +577,6 @@ export function AdminDashboard({ adminEmail, onExit, onSignedOut }: AdminDashboa
                             )
                           }
                           className="text-[#697586] hover:text-red-600"
-                          aria-label={`Remove ${tag}`}
                         >
                           ×
                         </button>
@@ -700,7 +633,6 @@ export function AdminDashboard({ adminEmail, onExit, onSignedOut }: AdminDashboa
                             )
                           }
                           className="text-[#697586] hover:text-red-600"
-                          aria-label={`Remove ${interest}`}
                         >
                           ×
                         </button>
@@ -740,44 +672,6 @@ export function AdminDashboard({ adminEmail, onExit, onSignedOut }: AdminDashboa
                     </button>
                   </div>
                 </div>
-
-                {/* Employment & Availability */}
-                <div className="grid grid-cols-1 gap-5 border-t border-[#EDF1F7] pt-5 sm:grid-cols-2">
-                  <div>
-                    <label className={labelCls}>Current Employment Status</label>
-                    <input
-                      className={inputCls}
-                      value={draft.employmentStatus}
-                      onChange={(e) => updateField('employmentStatus', e.target.value)}
-                    />
-                  </div>
-                  <div>
-                    <label className={labelCls}>Availability Label</label>
-                    <input
-                      className={inputCls}
-                      value={draft.availabilityText}
-                      onChange={(e) => updateField('availabilityText', e.target.value)}
-                    />
-                  </div>
-                </div>
-
-                <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-[#D8E5F2] bg-[#F7F9FC] p-4">
-                  <input
-                    type="checkbox"
-                    checked={draft.availableForOpportunities}
-                    onChange={(e) => updateField('availableForOpportunities', e.target.checked)}
-                    className="h-4 w-4 rounded accent-[#142B49]"
-                  />
-                  <div>
-                    <p className="text-sm font-semibold text-[#142B49]">
-                      Show Availability Statement on Homepage
-                    </p>
-                    <p className="text-xs text-[#697586]">
-                      When enabled, &ldquo;{draft.availabilityText}&rdquo; appears subtly in the Hero
-                      section.
-                    </p>
-                  </div>
-                </label>
               </div>
             </section>
           )}
@@ -789,8 +683,8 @@ export function AdminDashboard({ adminEmail, onExit, onSignedOut }: AdminDashboa
                 Profile Photograph Management
               </h2>
               <p className="mt-1 text-sm text-[#697586]">
-                Upload, preview, crop, reposition, replace, or remove your authentic photograph.
-                When saved and published, it updates automatically on the public portfolio.
+                Upload, preview, crop, reposition, replace, or remove your authentic photograph via
+                existing Supabase Storage.
               </p>
 
               <div className="mt-8 grid grid-cols-1 gap-8 md:grid-cols-2">
@@ -841,9 +735,8 @@ export function AdminDashboard({ adminEmail, onExit, onSignedOut }: AdminDashboa
                   )}
 
                   <div className="rounded-xl border border-[#E3E9F2] bg-[#F7F9FC] p-4 text-xs leading-relaxed text-[#4C5868]">
-                    Your original photograph is uploaded cleanly without AI alteration or identity
-                    modification. When you publish, it replaces the Hero profile portrait (unless
-                    a separate Hero photo is set).
+                    Your original photograph is uploaded cleanly without alteration. When saved and
+                    published, it automatically updates on the public homepage.
                   </div>
                 </div>
               </div>
@@ -857,8 +750,8 @@ export function AdminDashboard({ adminEmail, onExit, onSignedOut }: AdminDashboa
                 Hero Section Customization
               </h2>
               <p className="mt-1 text-sm text-[#697586]">
-                Customize your homepage headline, tagline, introduction, CTAs, and optional Hero
-                photograph independently.
+                Customize your homepage headline, introduction, button labels, and optional hero
+                photo.
               </p>
 
               <div className="mt-7 space-y-5">
@@ -871,7 +764,7 @@ export function AdminDashboard({ adminEmail, onExit, onSignedOut }: AdminDashboa
                   />
                 </div>
                 <div>
-                  <label className={labelCls}>Main Heading</label>
+                  <label className={labelCls}>Main Headline</label>
                   <input
                     className={inputCls}
                     value={draft.hero.headline}
@@ -887,9 +780,9 @@ export function AdminDashboard({ adminEmail, onExit, onSignedOut }: AdminDashboa
                     onChange={(e) => updateHeroField('introParagraph', e.target.value)}
                   />
                 </div>
-                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
                   <div>
-                    <label className={labelCls}>Primary Button Text</label>
+                    <label className={labelCls}>Primary Button</label>
                     <input
                       className={inputCls}
                       value={draft.hero.primaryButtonText}
@@ -897,7 +790,15 @@ export function AdminDashboard({ adminEmail, onExit, onSignedOut }: AdminDashboa
                     />
                   </div>
                   <div>
-                    <label className={labelCls}>Secondary Button Text</label>
+                    <label className={labelCls}>Resume Button</label>
+                    <input
+                      className={inputCls}
+                      value={draft.hero.resumeButtonText ?? 'Download Resume'}
+                      onChange={(e) => updateHeroField('resumeButtonText', e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Connect Button</label>
                     <input
                       className={inputCls}
                       value={draft.hero.secondaryButtonText}
@@ -915,7 +816,7 @@ export function AdminDashboard({ adminEmail, onExit, onSignedOut }: AdminDashboa
                       className="h-4 w-4 rounded accent-[#142B49]"
                     />
                     <span className="text-sm font-semibold text-[#142B49]">
-                      Display uploaded portrait in the Hero section (over the 3D scene)
+                      Display uploaded portrait in the Hero section
                     </span>
                   </label>
 
@@ -942,66 +843,240 @@ export function AdminDashboard({ adminEmail, onExit, onSignedOut }: AdminDashboa
                       </button>
                     )}
                   </div>
+                </div>
+              </div>
+            </section>
+          )}
 
-                  {/* Live positioning sliders */}
-                  {(draft.hero.heroPhotoUrl || draft.profilePhotoUrl) && (
-                    <div className="mt-5 grid max-w-md grid-cols-2 gap-4 rounded-xl border border-[#E3E9F2] bg-[#F7F9FC] p-4">
-                      <div>
-                        <div className="mb-1 flex justify-between text-xs text-[#697586]">
-                          <span>Hero Photo X</span>
-                          <span>{draft.hero.heroPhotoPosition.x}%</span>
-                        </div>
-                        <input
-                          type="range"
-                          min={0}
-                          max={100}
-                          value={draft.hero.heroPhotoPosition.x}
-                          onChange={(e) =>
-                            updateHeroField('heroPhotoPosition', {
-                              ...draft.hero.heroPhotoPosition,
-                              x: Number(e.target.value),
-                            })
-                          }
-                          className="w-full accent-[#142B49]"
-                        />
-                      </div>
-                      <div>
-                        <div className="mb-1 flex justify-between text-xs text-[#697586]">
-                          <span>Hero Photo Y</span>
-                          <span>{draft.hero.heroPhotoPosition.y}%</span>
-                        </div>
-                        <input
-                          type="range"
-                          min={0}
-                          max={100}
-                          value={draft.hero.heroPhotoPosition.y}
-                          onChange={(e) =>
-                            updateHeroField('heroPhotoPosition', {
-                              ...draft.hero.heroPhotoPosition,
-                              y: Number(e.target.value),
-                            })
-                          }
-                          className="w-full accent-[#142B49]"
-                        />
-                      </div>
+          {tab === 'experience' && (
+            <ExperienceManager
+              items={draft.experiences ?? SEED_PROFILE.experiences ?? []}
+              onChange={(next) => updateField('experiences', next)}
+            />
+          )}
+
+          {tab === 'expertise' && (
+            <ExpertiseManager
+              items={draft.expertiseCategories ?? SEED_PROFILE.expertiseCategories ?? []}
+              onChange={(next) => updateField('expertiseCategories', next)}
+            />
+          )}
+
+          {tab === 'skills' && (
+            <SkillsManager
+              categories={draft.skillCategories ?? SEED_PROFILE.skillCategories ?? []}
+              onChange={(next) => updateField('skillCategories', next)}
+            />
+          )}
+
+          {tab === 'contributions' && (
+            <ContributionsManager
+              items={draft.contributions ?? SEED_PROFILE.contributions ?? []}
+              onChange={(next) => updateField('contributions', next)}
+            />
+          )}
+
+          {tab === 'education' && (
+            <EducationManager
+              items={draft.education ?? SEED_PROFILE.education ?? []}
+              onChange={(next) => updateField('education', next)}
+            />
+          )}
+
+          {tab === 'resume' && (
+            <ResumeManager
+              draft={draft}
+              onChange={(next) => updateField('resume', next)}
+              onNotify={showNotice}
+            />
+          )}
+
+          {/* TAB: CONTACT INFORMATION */}
+          {tab === 'contact' && (
+            <section className="corporate-card rounded-2xl p-6 sm:p-8">
+              <h2 className="font-heading text-xl font-bold text-[#142B49]">
+                Contact Information
+              </h2>
+              <p className="mt-1 text-sm text-[#697586]">
+                Manage public contact details shown in the dark navy Contact section.
+              </p>
+
+              <div className="mt-7 grid grid-cols-1 gap-5 sm:grid-cols-2">
+                <div>
+                  <label className={labelCls}>Email Address</label>
+                  <input
+                    type="email"
+                    className={inputCls}
+                    value={draft.email}
+                    onChange={(e) => updateField('email', e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className={labelCls}>Location</label>
+                  <input
+                    className={inputCls}
+                    value={draft.currentLocation}
+                    onChange={(e) => updateField('currentLocation', e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className={labelCls}>Phone Number</label>
+                  <input
+                    className={inputCls}
+                    value={draft.phoneDisplay}
+                    onChange={(e) =>
+                      setDraft({
+                        ...draft,
+                        phoneDisplay: e.target.value,
+                        phoneHref: sanitizePhoneHref(e.target.value),
+                      })
+                    }
+                  />
+                </div>
+                <div className="flex items-end">
+                  <label className="flex w-full cursor-pointer items-center gap-3 rounded-lg border border-[#D8E5F2] bg-[#F7F9FC] px-4 py-2.5">
+                    <input
+                      type="checkbox"
+                      checked={draft.showPhonePublicly !== false}
+                      onChange={(e) => updateField('showPhonePublicly', e.target.checked)}
+                      className="h-4 w-4 accent-[#142B49]"
+                    />
+                    <span className="text-xs font-semibold text-[#142B49]">
+                      Show phone number publicly
+                    </span>
+                  </label>
+                </div>
+                <div className="sm:col-span-2">
+                  <label className={labelCls}>LinkedIn Profile URL</label>
+                  <input
+                    type="url"
+                    className={inputCls}
+                    value={draft.linkedinUrl}
+                    onChange={(e) => updateField('linkedinUrl', e.target.value)}
+                  />
+                </div>
+              </div>
+
+              {/* Additional Social Links */}
+              <div className="mt-8 border-t border-[#EDF1F7] pt-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="font-heading text-sm font-bold text-[#142B49]">
+                      Additional Social Links
+                    </h3>
+                    <p className="text-xs text-[#697586]">
+                      Add optional links such as Naukri, Medium, or another profile.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateField('socialLinks', [
+                        ...draft.socialLinks,
+                        { id: `soc-${Date.now()}`, label: '', url: '' },
+                      ])
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#CBD7E6] bg-white px-3 py-1.5 text-xs font-semibold text-[#142B49] hover:bg-[#EEF3F9]"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Add Link
+                  </button>
+                </div>
+
+                <div className="mt-4 space-y-3">
+                  {draft.socialLinks.map((link, idx) => (
+                    <div key={link.id} className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                      <input
+                        className={`${inputCls} sm:w-44`}
+                        placeholder="Label"
+                        value={link.label}
+                        onChange={(e) => {
+                          const next = [...draft.socialLinks];
+                          next[idx] = { ...next[idx], label: e.target.value };
+                          updateField('socialLinks', next);
+                        }}
+                      />
+                      <input
+                        className={`${inputCls} flex-1`}
+                        placeholder="https://..."
+                        value={link.url}
+                        onChange={(e) => {
+                          const next = [...draft.socialLinks];
+                          next[idx] = { ...next[idx], url: e.target.value };
+                          updateField('socialLinks', next);
+                        }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateField(
+                            'socialLinks',
+                            draft.socialLinks.filter((item) => item.id !== link.id)
+                          )
+                        }
+                        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#E3E9F2] text-[#697586] hover:bg-red-50 hover:text-red-600"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
                     </div>
+                  ))}
+                  {draft.socialLinks.length === 0 && (
+                    <p className="text-xs text-[#8B96A5]">No additional social links added yet.</p>
                   )}
                 </div>
               </div>
             </section>
           )}
 
-          {/* TAB: FOOTER & BRANDING */}
+          {/* TAB: SEO & BRANDING */}
           {tab === 'branding' && (
-            <section className="corporate-card rounded-2xl p-6 sm:p-8">
-              <h2 className="font-heading text-xl font-bold text-[#142B49]">
-                Footer &amp; Branding Copy
-              </h2>
-              <p className="mt-1 text-sm text-[#697586]">
-                Customize the footer signature lines shown at the bottom of your portfolio.
-              </p>
+            <section className="corporate-card space-y-6 rounded-2xl p-6 sm:p-8">
+              <div>
+                <h2 className="font-heading text-xl font-bold text-[#142B49]">SEO &amp; Branding</h2>
+                <p className="mt-1 text-sm text-[#697586]">
+                  Optimize recruiter discoverability and footer signature lines.
+                </p>
+              </div>
 
-              <div className="mt-7 space-y-5">
+              <div className="space-y-5">
+                <div>
+                  <label className={labelCls}>Page Title</label>
+                  <input
+                    className={inputCls}
+                    value={seo.pageTitle}
+                    onChange={(e) => updateSeoField('pageTitle', e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className={labelCls}>Meta Description</label>
+                  <textarea
+                    rows={3}
+                    className={inputCls}
+                    value={seo.metaDescription}
+                    onChange={(e) => updateSeoField('metaDescription', e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className={labelCls}>Open Graph Title</label>
+                  <input
+                    className={inputCls}
+                    value={seo.ogTitle}
+                    onChange={(e) => updateSeoField('ogTitle', e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className={labelCls}>Open Graph Description</label>
+                  <textarea
+                    rows={2}
+                    className={inputCls}
+                    value={seo.ogDescription}
+                    onChange={(e) => updateSeoField('ogDescription', e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-5 border-t border-[#EDF1F7] pt-6">
+                <h3 className="font-heading text-base font-bold text-[#142B49]">Footer Branding</h3>
                 <div>
                   <label className={labelCls}>Footer Role Line</label>
                   <input
@@ -1021,6 +1096,84 @@ export function AdminDashboard({ adminEmail, onExit, onSignedOut }: AdminDashboa
               </div>
             </section>
           )}
+
+          {/* TAB: WEBSITE SETTINGS */}
+          {tab === 'settings' && (
+            <section className="corporate-card space-y-6 rounded-2xl p-6 sm:p-8">
+              <div>
+                <h2 className="font-heading text-xl font-bold text-[#142B49]">Website Settings</h2>
+                <p className="mt-1 text-sm text-[#697586]">
+                  Configure navigation branding, employment status, and homepage availability
+                  indicator.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                <div>
+                  <label className={labelCls}>Navigation Brand Label</label>
+                  <input
+                    className={inputCls}
+                    value={draft.brandLabel}
+                    onChange={(e) => updateField('brandLabel', e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className={labelCls}>Monogram Initials</label>
+                  <input
+                    className={inputCls}
+                    maxLength={3}
+                    value={draft.initials}
+                    onChange={(e) => updateField('initials', e.target.value.toUpperCase())}
+                  />
+                </div>
+                <div>
+                  <label className={labelCls}>Current Employment Status</label>
+                  <input
+                    className={inputCls}
+                    value={draft.employmentStatus}
+                    onChange={(e) => updateField('employmentStatus', e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className={labelCls}>Availability Label</label>
+                  <input
+                    className={inputCls}
+                    value={draft.availabilityText}
+                    onChange={(e) => updateField('availabilityText', e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-[#D8E5F2] bg-[#F7F9FC] p-4">
+                <input
+                  type="checkbox"
+                  checked={draft.availableForOpportunities}
+                  onChange={(e) => updateField('availableForOpportunities', e.target.checked)}
+                  className="h-4 w-4 rounded accent-[#142B49]"
+                />
+                <div>
+                  <p className="text-sm font-semibold text-[#142B49]">
+                    Show Availability Statement on Homepage
+                  </p>
+                  <p className="text-xs text-[#697586]">
+                    When enabled, &ldquo;{draft.availabilityText}&rdquo; appears subtly in the Hero
+                    section.
+                  </p>
+                </div>
+              </label>
+
+              <div className="rounded-xl border border-[#E3E9F2] bg-[#F7F9FC] p-4 text-xs leading-relaxed text-[#4C5868]">
+                <p className="font-semibold text-[#142B49]">Supabase Protection Status</p>
+                <p className="mt-1">
+                  This admin panel connects directly to your existing{' '}
+                  <code className="rounded bg-white px-1">site_profile</code> table,{' '}
+                  <code className="rounded bg-white px-1">admin_users</code> authorization, and{' '}
+                  <code className="rounded bg-white px-1">profile-media</code> storage bucket. No
+                  database schema changes or duplicate tables were created.
+                </p>
+              </div>
+            </section>
+          )}
         </main>
       </div>
 
@@ -1029,7 +1182,9 @@ export function AdminDashboard({ adminEmail, onExit, onSignedOut }: AdminDashboa
         open={photoModal !== null}
         title={photoModal === 'hero' ? 'Edit Hero Photograph' : 'Edit Profile Photograph'}
         initialImageUrl={
-          photoModal === 'hero' ? draft.hero.heroPhotoUrl || draft.profilePhotoUrl : draft.profilePhotoUrl
+          photoModal === 'hero'
+            ? draft.hero.heroPhotoUrl || draft.profilePhotoUrl
+            : draft.profilePhotoUrl
         }
         initialPosition={
           photoModal === 'hero' ? draft.hero.heroPhotoPosition : draft.profilePhotoPosition

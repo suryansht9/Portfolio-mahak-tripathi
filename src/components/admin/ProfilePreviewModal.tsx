@@ -3,8 +3,14 @@ import { Monitor, Smartphone, X } from 'lucide-react';
 import type { ProfileData } from '../../types/profile';
 import { About } from '../About';
 import { Contact } from '../Contact';
+import { Contributions } from '../Contributions';
+import { Education } from '../Education';
+import { Experience } from '../Experience';
+import { Expertise } from '../Expertise';
 import { Footer } from '../Footer';
 import { Hero } from '../Hero';
+import { ResumeSection } from '../ResumeSection';
+import { Tools } from '../Tools';
 
 interface ProfilePreviewModalProps {
   open: boolean;
@@ -83,6 +89,12 @@ export function ProfilePreviewModal({ open, draft, onClose }: ProfilePreviewModa
         >
           <Hero profileOverride={draft} previewMode />
           <About profileOverride={draft} />
+          <Experience profileOverride={draft} />
+          <Expertise profileOverride={draft} />
+          <Tools profileOverride={draft} />
+          <Contributions profileOverride={draft} />
+          <ResumeSection profileOverride={draft} previewMode />
+          <Education profileOverride={draft} />
           <Contact profileOverride={draft} />
           <Footer profileOverride={draft} />
         </div>

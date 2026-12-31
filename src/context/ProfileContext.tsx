@@ -56,10 +56,32 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   }, [refreshProfile]);
 
   useEffect(() => {
-    if (profile.fullName) {
-      document.title = `${profile.fullName} | ${profile.professionalHeadline || profile.designation}`;
+    const title =
+      profile.seo?.pageTitle?.trim() ||
+      (profile.fullName
+        ? `${profile.fullName} | ${profile.professionalHeadline || profile.designation}`
+        : '');
+    if (title) {
+      document.title = title;
     }
-  }, [profile.fullName, profile.professionalHeadline, profile.designation]);
+
+    const setMeta = (selector: string, content: string) => {
+      const el = document.querySelector(selector);
+      if (el && content) {
+        el.setAttribute('content', content);
+      }
+    };
+
+    if (profile.seo?.metaDescription) {
+      setMeta('meta[name="description"]', profile.seo.metaDescription);
+    }
+    if (profile.seo?.ogTitle) {
+      setMeta('meta[property="og:title"]', profile.seo.ogTitle);
+    }
+    if (profile.seo?.ogDescription) {
+      setMeta('meta[property="og:description"]', profile.seo.ogDescription);
+    }
+  }, [profile.fullName, profile.professionalHeadline, profile.designation, profile.seo]);
 
   return (
     <ProfileContext.Provider

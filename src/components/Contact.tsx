@@ -127,19 +127,21 @@ export function Contact({ profileOverride }: ContactProps) {
                 </button>
               </div>
 
-              {/* Phone */}
-              <a
-                href={`tel:${profile.phoneHref}`}
-                className="flex items-center gap-3.5 rounded-xl border border-white/15 bg-white/[0.06] px-5 py-4 text-sm text-white backdrop-blur-sm transition-colors hover:border-[#6D9BC4]/60 hover:bg-white/[0.1]"
-              >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#4779A8]/25 text-[#9DC0E0]">
-                  <Phone className="h-4 w-4" />
-                </span>
-                <div>
-                  <p className="text-[11px] uppercase tracking-[0.14em] text-[#9DC0E0]">Phone</p>
-                  <p className="font-medium">{profile.phoneDisplay}</p>
-                </div>
-              </a>
+              {/* Phone (only rendered if enabled in public contact settings) */}
+              {profile.showPhonePublicly !== false && profile.phoneDisplay && (
+                <a
+                  href={`tel:${profile.phoneHref}`}
+                  className="flex items-center gap-3.5 rounded-xl border border-white/15 bg-white/[0.06] px-5 py-4 text-sm text-white backdrop-blur-sm transition-colors hover:border-[#6D9BC4]/60 hover:bg-white/[0.1]"
+                >
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#4779A8]/25 text-[#9DC0E0]">
+                    <Phone className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <p className="text-[11px] uppercase tracking-[0.14em] text-[#9DC0E0]">Phone</p>
+                    <p className="font-medium">{profile.phoneDisplay}</p>
+                  </div>
+                </a>
+              )}
 
               {/* LinkedIn */}
               <a
@@ -208,13 +210,15 @@ export function Contact({ profileOverride }: ContactProps) {
                 <Linkedin className="h-4 w-4" />
                 Connect on LinkedIn
               </a>
-              <a
-                href={`tel:${profile.phoneHref}`}
-                className="inline-flex items-center gap-2 rounded-lg border border-white/25 bg-transparent px-5 py-3 text-sm font-medium text-white transition-all hover:-translate-y-0.5 hover:bg-white/10"
-              >
-                <Phone className="h-4 w-4" />
-                Call Me
-              </a>
+              {profile.showPhonePublicly !== false && profile.phoneDisplay && (
+                <a
+                  href={`tel:${profile.phoneHref}`}
+                  className="inline-flex items-center gap-2 rounded-lg border border-white/25 bg-transparent px-5 py-3 text-sm font-medium text-white transition-all hover:-translate-y-0.5 hover:bg-white/10"
+                >
+                  <Phone className="h-4 w-4" />
+                  Call Me
+                </a>
+              )}
             </div>
           </div>
 

@@ -27,6 +27,38 @@ function mergeProfile(raw: Partial<ProfileData> | null | undefined): ProfileData
         ...(raw.hero?.heroPhotoPosition ?? {}),
       },
     },
+    showPhonePublicly:
+      typeof raw.showPhonePublicly === 'boolean'
+        ? raw.showPhonePublicly
+        : SEED_PROFILE.showPhonePublicly,
+    experiences:
+      Array.isArray(raw.experiences) && raw.experiences.length > 0
+        ? raw.experiences
+        : SEED_PROFILE.experiences,
+    expertiseCategories:
+      Array.isArray(raw.expertiseCategories) && raw.expertiseCategories.length > 0
+        ? raw.expertiseCategories
+        : SEED_PROFILE.expertiseCategories,
+    skillCategories:
+      Array.isArray(raw.skillCategories) && raw.skillCategories.length > 0
+        ? raw.skillCategories
+        : SEED_PROFILE.skillCategories,
+    contributions:
+      Array.isArray(raw.contributions) && raw.contributions.length > 0
+        ? raw.contributions
+        : SEED_PROFILE.contributions,
+    education:
+      Array.isArray(raw.education) && raw.education.length > 0
+        ? raw.education
+        : SEED_PROFILE.education,
+    resume: {
+      ...SEED_PROFILE.resume!,
+      ...(raw.resume ?? {}),
+    },
+    seo: {
+      ...SEED_PROFILE.seo!,
+      ...(raw.seo ?? {}),
+    },
   };
 }
 
@@ -45,7 +77,7 @@ function writeLocal(key: string, data: ProfileData) {
     window.localStorage.setItem(key, JSON.stringify(data));
   } catch {
     throw new Error(
-      'Local browser storage is full. Please upload a smaller image or connect Supabase Storage for persistent cloud uploads.'
+      'Local browser storage is full. Please upload a smaller file or connect Supabase Storage for persistent cloud uploads.'
     );
   }
 }
@@ -147,12 +179,13 @@ export async function saveDraftProfile(profile: ProfileData): Promise<{ updatedA
 }
 
 export async function publishProfile(profile: ProfileData): Promise<{ updatedAt: string }> {
-  const clean = mergeProfile(profile);
+  const nowIso = new Date().toISOString();
+  const clean = mergeProfile({ ...profile, lastPublishedAt: nowIso });
 
   if (!isSupabaseConfigured || !supabase) {
     writeLocal(LOCAL_PUBLISHED_KEY, clean);
     writeLocal(LOCAL_DRAFT_KEY, clean);
-    return { updatedAt: new Date().toISOString() };
+    return { updatedAt: nowIso };
   }
 
   const {
@@ -175,7 +208,7 @@ export async function publishProfile(profile: ProfileData): Promise<{ updatedAt:
   }
 
   const pubRow = data?.find((row) => row.id === 'published');
-  return { updatedAt: pubRow?.updated_at ?? new Date().toISOString() };
+  return { updatedAt: pubRow?.updated_at ?? nowIso };
 }
 
 export async function uploadProfilePhoto(
@@ -211,6 +244,53 @@ export async function uploadProfilePhoto(
 }
 
 export async function removeProfilePhoto(storagePath: string): Promise<void> {
+  if (!storagePath || storagePath.startsWith('local-')) return;
+  if (!isSupabaseConfigured || !supabase) return;
+
+  await supabase.storage.from(PROFILE_MEDIA_BUCKET).remove([storagePath]);
+}
+
+export async function uploadResumePdf(
+  file: File
+): Promise<{ url: string; path: string; fileName: string }> {
+  if (file.type !== 'application/pdf') {
+    throw new Error('Please upload a valid PDF document (.pdf).');
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    throw new Error('Please select a PDF file smaller than 5 MB.');
+  }
+
+  if (!isSupabaseConfigured || !supabase) {
+    const url = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(new Error('Failed to read PDF file.'));
+      reader.readAsDataURL(file);
+    });
+    return { url, path: `local-resume-${Date.now()}`, fileName: file.name };
+  }
+
+  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '-').toLowerCase();
+  const filePath = `resume/${Date.now()}-${safeName}`;
+  const { error: uploadError } = await supabase.storage
+    .from(PROFILE_MEDIA_BUCKET)
+    .upload(filePath, file, {
+      contentType: 'application/pdf',
+      cacheControl: '3600',
+      upsert: false,
+    });
+
+  if (uploadError) {
+    throw new Error(
+      `PDF upload failed (${uploadError.message}). If the existing Supabase Storage bucket only allows images, you can paste a public PDF URL below or allow 'application/pdf' in the profile-media bucket settings.`
+    );
+  }
+
+  const { data } = supabase.storage.from(PROFILE_MEDIA_BUCKET).getPublicUrl(filePath);
+  return { url: data.publicUrl, path: filePath, fileName: file.name };
+}
+
+export async function removeResumeFile(storagePath: string): Promise<void> {
   if (!storagePath || storagePath.startsWith('local-')) return;
   if (!isSupabaseConfigured || !supabase) return;
 

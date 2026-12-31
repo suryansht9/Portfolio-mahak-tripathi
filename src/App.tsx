@@ -5,6 +5,7 @@ import { AdminDashboard } from './components/admin/AdminDashboard';
 import { AdminLogin } from './components/admin/AdminLogin';
 import { BackToTop } from './components/BackToTop';
 import { Contact } from './components/Contact';
+import { Contributions } from './components/Contributions';
 import { Education } from './components/Education';
 import { Experience } from './components/Experience';
 import { Expertise } from './components/Expertise';
@@ -12,6 +13,7 @@ import { Footer } from './components/Footer';
 import { Hero } from './components/Hero';
 import { Languages } from './components/Languages';
 import { Navbar } from './components/Navbar';
+import { ResumeSection } from './components/ResumeSection';
 import { ScrollProgress } from './components/ScrollProgress';
 import { Strengths } from './components/Strengths';
 import { Tools } from './components/Tools';
@@ -41,6 +43,13 @@ function PortfolioShell() {
       window.removeEventListener('hashchange', onPopState);
     };
   }, []);
+
+  useEffect(() => {
+    const robotsMeta = document.querySelector('meta[name="robots"]');
+    if (robotsMeta) {
+      robotsMeta.setAttribute('content', view === 'admin' ? 'noindex, nofollow' : 'index, follow');
+    }
+  }, [view]);
 
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) {
@@ -124,6 +133,8 @@ function PortfolioShell() {
         <Experience />
         <Expertise />
         <Tools />
+        <Contributions />
+        <ResumeSection />
         <Education />
         <Strengths />
         <Languages />
